@@ -1,0 +1,9 @@
+import {lazy,Suspense,useState} from 'react';
+const Analytics=lazy(()=>import('./Analytics'));
+const Reports=lazy(()=>import('./Reports'));
+const api=(import.meta.env.VITE_API_URL || '').replace(/\/$/,'');
+export default function App(){
+ const [tab,setTab]=useState('Overview'); const [status,setStatus]=useState('Not tested');
+ async function test(){setStatus('Connecting…');try{if(!api)throw new Error('Set VITE_API_URL before building');const r=await fetch(api+'/api/health');if(!r.ok)throw new Error('HTTP '+r.status);const data=await r.json();setStatus(data.message+' | '+data.environment);}catch(e){setStatus(e instanceof Error?e.message:'Connection failed');}}
+ return <><header><b>◈ BundleLab</b><span className="badge">{import.meta.env.MODE.toUpperCase()}</span></header><main><p className="eyebrow">AWT / PERFORMANCE LAB</p><h1>Build smaller. Load smarter.</h1><p>Explore code splitting, environment configuration and live API connectivity.</p><nav>{['Overview','Analytics','Reports'].map(t=><button className={tab===t?'active':''} key={t} onClick={()=>setTab(t)}>{t}</button>)}</nav><Suspense fallback={<section>Loading on-demand module…</section>}>{tab==='Analytics'?<Analytics/>:tab==='Reports'?<Reports/>:<div className="grid"><section><h2>Bundle optimization</h2><p>Analytics and Reports are imported dynamically, only when selected. Vite creates separate production chunks and minifies output.</p><p>Use DevTools → Network to inspect the loaded chunks in the production preview.</p></section><section><h2>Environment inspector</h2><dl><dt>Mode</dt><dd>{import.meta.env.MODE}</dd><dt>API endpoint</dt><dd>{api||'Not configured'}</dd><dt>Production build</dt><dd>{String(import.meta.env.PROD)}</dd></dl></section><section><h2>Backend connectivity</h2><button onClick={test}>Test live API</button><p role="status">{status}</p></section></div>}</Suspense></main></>;
+}
